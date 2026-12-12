@@ -1,0 +1,24 @@
+name: Publish GitHub release
+on:
+  push:
+    branches: [main]
+    paths: [.github/release-version]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/build.py
+      - name: Verify and publish assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          tag="$(cat .github/release-version)"
+          gh release create "$tag" dist/* --target "$GITHUB_SHA" \
+            --title "CraftNameTags $tag" --notes-file .github/release-notes.md
